@@ -1,0 +1,57 @@
+-- AUTO SAFE MOVE SYSTEM
+
+local function getCharacter()
+    return LocalPlayer.Character
+end
+
+local function getHumanoidRootPart(char)
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function getClosestBot()
+    local char = getCharacter()
+    local hrp = getHumanoidRootPart(char)
+    if not hrp then return nil end
+
+    local closestBot = nil
+    local shortest = math.huge
+
+    for _, obj in pairs(workspace:GetChildren()) do
+        if obj:IsA("Model")
+        and obj ~= char
+        and not Players:GetPlayerFromCharacter(obj) then
+            local botHRP = obj:FindFirstChild("HumanoidRootPart")
+            if botHRP then
+                local dist = (botHRP.Position - hrp.Position).Magnitude
+                if dist < shortest then
+                    shortest = dist
+                    closestBot = botHRP
+                end
+            end
+        end
+    end
+
+    if shortest <= _G.DangerDistance then
+        return closestBot
+    end
+
+    return nil
+end
+
+RunService.Heartbeat:Connect(function()
+    if not _G.ScriptEnabled then return end
+    if not _G.AutoSafe then return end
+
+    local char = getCharacter()
+    local hrp = getHumanoidRootPart(char)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum then return end
+
+    local botHRP = getClosestBot()
+    if not botHRP then return end
+
+    local escapeDir = (hrp.Position - botHRP.Position).Unit
+    local safePos = hrp.Position + escapeDir * _G.SafeRunDistance
+
+    hum:MoveTo(safePos)
+end)
